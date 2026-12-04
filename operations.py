@@ -6,11 +6,11 @@ Bad input raises ValueError (main.py catches it and shows the message).
 
 from models import create_work_order
 from validation import (
-    validate_id,
-    validate_title,
-    validate_status,
-    validate_priority,
     validate_due_date,
+    validate_id,
+    validate_priority,
+    validate_status,
+    validate_title,
 )
 
 
