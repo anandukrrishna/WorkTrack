@@ -1,11 +1,11 @@
 
 from operations import (
     add_work_order,
-    list_work_orders,
-    find_work_order,
-    update_work_order,
     close_work_order,
     filter_work_orders,
+    find_work_order,
+    list_work_orders,
+    update_work_order,
 )
 
 work_orders = []
