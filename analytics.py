@@ -1,51 +1,71 @@
 
-# Calculate total number of work orders
+from datetime import date
+
+
+# Count total work orders
 def get_total_orders(work_orders):
     return len(work_orders)
 
 
-# Count open work orders
-def get_open_orders(work_orders):
+# Count work orders by status
+def get_status_count(work_orders, status):
+
     count = 0
 
     for order in work_orders:
-        if order["status"] == "open":
+        if order["status"] == status:
             count += 1
 
     return count
 
 
-# Count in-progress work orders
-def get_in_progress_orders(work_orders):
+# Count work orders by priority
+def get_priority_count(work_orders, priority):
+
     count = 0
 
     for order in work_orders:
-        if order["status"] == "in_progress":
+        if order["priority"] == priority:
             count += 1
 
     return count
 
 
-# Count closed work orders
-def get_closed_orders(work_orders):
-    count = 0
+# Find overdue work orders
+def get_overdue_orders(work_orders):
+
+    overdue_orders = []
+
+    today = date.today().isoformat()
 
     for order in work_orders:
-        if order["status"] == "closed":
-            count += 1
 
-    return count
+        due_date = order.get("due_date")
+
+        if due_date and due_date < today and order["status"] != "closed":
+            overdue_orders.append(order)
+
+    return overdue_orders
 
 
-# Count high-priority work orders
-def get_high_priority_orders(work_orders):
-    count = 0
+# Find duplicate work order IDs
+def get_duplicate_ids(work_orders):
+
+    seen_ids = []
+    duplicate_ids = []
 
     for order in work_orders:
-        if order["priority"] == "high":
-            count += 1
 
-    return count
+        order_id = order["id"]
+
+        if order_id in seen_ids:
+            if order_id not in duplicate_ids:
+                duplicate_ids.append(order_id)
+
+        else:
+            seen_ids.append(order_id)
+
+    return duplicate_ids
 
 
 # Display all analytics
@@ -54,9 +74,32 @@ def show_analytics(work_orders):
     print("\n========== WORKTRACK ANALYTICS ==========")
 
     print("Total Work Orders:", get_total_orders(work_orders))
-    print("Open:", get_open_orders(work_orders))
-    print("In Progress:", get_in_progress_orders(work_orders))
-    print("Closed:", get_closed_orders(work_orders))
-    print("High Priority:", get_high_priority_orders(work_orders))
+
+    print("\nSTATUS COUNTS")
+    print("Open:", get_status_count(work_orders, "open"))
+    print("In Progress:", get_status_count(work_orders, "in_progress"))
+    print("Closed:", get_status_count(work_orders, "closed"))
+
+    print("\nPRIORITY COUNTS")
+    print("Low:", get_priority_count(work_orders, "low"))
+    print("Medium:", get_priority_count(work_orders, "medium"))
+    print("High:", get_priority_count(work_orders, "high"))
+
+    print("\nOVERDUE WORK ORDERS")
+    overdue_orders = get_overdue_orders(work_orders)
+
+    if overdue_orders:
+        for order in overdue_orders:
+            print("ID:", order["id"], "| Title:", order["title"])
+    else:
+        print("No overdue work orders.")
+
+    print("\nDUPLICATE IDs")
+    duplicate_ids = get_duplicate_ids(work_orders)
+
+    if duplicate_ids:
+        print(duplicate_ids)
+    else:
+        print("No duplicate IDs found.")
 
     print("=========================================")

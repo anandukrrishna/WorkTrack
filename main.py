@@ -44,6 +44,7 @@ def display_orders(orders):
         print("Title:", order["title"])
         print("Status:", order["status"])
         print("Priority:", order["priority"])
+        print("Due Date:", order.get("due_date") or "Not set")
 
 
 # Add a new work order
@@ -53,8 +54,18 @@ def add_order():
         order_id = int(input("Enter work order ID: "))
         title = input("Enter title: ")
         priority = input("Enter priority (low/medium/high): ")
+        due_date = input("Enter due date (YYYY-MM-DD) or press Enter to skip: ")
 
-        add_work_order(work_orders, order_id, title, priority=priority)
+        if due_date == "":
+            due_date = None
+
+        add_work_order(
+            work_orders,
+            order_id,
+            title,
+            priority=priority,
+            due_date=due_date
+        )
 
         save_work_orders(work_orders)
 
@@ -99,8 +110,8 @@ def update_order():
         title = input("Enter new title: ")
         status = input("Enter new status: ")
         priority = input("Enter new priority: ")
+        due_date = input("Enter new due date (YYYY-MM-DD): ")
 
-        # Convert empty inputs into None
         if title == "":
             title = None
 
@@ -110,7 +121,17 @@ def update_order():
         if priority == "":
             priority = None
 
-        update_work_order(work_orders, order_id, title, status, priority)
+        if due_date == "":
+            due_date = None
+
+        update_work_order(
+            work_orders,
+            order_id,
+            title,
+            status,
+            priority,
+            due_date
+        )
 
         save_work_orders(work_orders)
 
@@ -142,7 +163,6 @@ def filter_orders():
     status = input("Enter status (or press Enter to skip): ")
     priority = input("Enter priority (or press Enter to skip): ")
 
-    # Convert empty inputs into None
     if status == "":
         status = None
 
@@ -151,7 +171,6 @@ def filter_orders():
 
     try:
         orders = filter_work_orders(work_orders, status, priority)
-
         display_orders(orders)
 
     except ValueError as error:
