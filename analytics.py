@@ -1,105 +1,87 @@
+"""analytics.py - simple statistics about the work orders."""
 
 from datetime import date
 
-
-# Count total work orders
-def get_total_orders(work_orders):
-    return len(work_orders)
+from validation import VALID_PRIORITIES, VALID_STATUSES
 
 
-# Count work orders by status
-def get_status_count(work_orders, status):
-
-    count = 0
-
-    for order in work_orders:
-        if order["status"] == status:
-            count += 1
-
-    return count
+def count_by_status(orders):
+    """Return a dictionary like {"open": 2, "in_progress": 0, "closed": 1}."""
+    counts = {}
+    for status in VALID_STATUSES:
+        counts[status] = 0
+    for order in orders:
+        counts[order["status"]] = counts.get(order["status"], 0) + 1
+    return counts
 
 
-# Count work orders by priority
-def get_priority_count(work_orders, priority):
-
-    count = 0
-
-    for order in work_orders:
-        if order["priority"] == priority:
-            count += 1
-
-    return count
+def count_by_priority(orders):
+    """Return a dictionary like {"low": 1, "medium": 0, "high": 2}."""
+    counts = {}
+    for priority in VALID_PRIORITIES:
+        counts[priority] = 0
+    for order in orders:
+        counts[order["priority"]] = counts.get(order["priority"], 0) + 1
+    return counts
 
 
-# Find overdue work orders
-def get_overdue_orders(work_orders):
+def find_overdue(orders, today=None):
+    """Return orders whose due date has passed and are not closed."""
+    if today is None:
+        today = date.today()
 
-    overdue_orders = []
+    overdue = []
+    for order in orders:
+        due_text = order.get("due_date", "")
+        if due_text == "" or order["status"] == "closed":
+            continue
+        try:
+            due_date = date.fromisoformat(due_text)
+        except ValueError:
+            continue  # skip a badly written date
+        if due_date < today:
+            overdue.append(order)
+    return overdue
 
-    today = date.today().isoformat()
 
-    for order in work_orders:
-
-        due_date = order.get("due_date")
-
-        if due_date and due_date < today and order["status"] != "closed":
-            overdue_orders.append(order)
-
-    return overdue_orders
-
-
-# Find duplicate work order IDs
-def get_duplicate_ids(work_orders):
-
-    seen_ids = []
-    duplicate_ids = []
-
-    for order in work_orders:
-
+def find_duplicate_ids(orders):
+    """Return a list of IDs that appear more than once."""
+    seen = []
+    duplicates = []
+    for order in orders:
         order_id = order["id"]
-
-        if order_id in seen_ids:
-            if order_id not in duplicate_ids:
-                duplicate_ids.append(order_id)
-
+        if order_id in seen:
+            if order_id not in duplicates:
+                duplicates.append(order_id)
         else:
-            seen_ids.append(order_id)
+            seen.append(order_id)
+    return duplicates
 
-    return duplicate_ids
 
+def show_analytics(orders):
+    """Print all the analytics in a readable way."""
+    print("\n===== WorkTrack Analytics =====")
+    print(f"Total work orders: {len(orders)}")
 
-# Display all analytics
-def show_analytics(work_orders):
+    print("\nBy status:")
+    for status, count in count_by_status(orders).items():
+        print(f"  {status:<12} {count}")
 
-    print("\n========== WORKTRACK ANALYTICS ==========")
+    print("\nBy priority:")
+    for priority, count in count_by_priority(orders).items():
+        print(f"  {priority:<12} {count}")
 
-    print("Total Work Orders:", get_total_orders(work_orders))
+    print("\nOverdue work orders:")
+    overdue = find_overdue(orders)
+    if len(overdue) == 0:
+        print("  None")
+    for order in overdue:
+        print(f"  [{order['id']}] {order['title']} (due {order['due_date']})")
 
-    print("\nSTATUS COUNTS")
-    print("Open:", get_status_count(work_orders, "open"))
-    print("In Progress:", get_status_count(work_orders, "in_progress"))
-    print("Closed:", get_status_count(work_orders, "closed"))
-
-    print("\nPRIORITY COUNTS")
-    print("Low:", get_priority_count(work_orders, "low"))
-    print("Medium:", get_priority_count(work_orders, "medium"))
-    print("High:", get_priority_count(work_orders, "high"))
-
-    print("\nOVERDUE WORK ORDERS")
-    overdue_orders = get_overdue_orders(work_orders)
-
-    if overdue_orders:
-        for order in overdue_orders:
-            print("ID:", order["id"], "| Title:", order["title"])
+    print("\nDuplicate IDs:")
+    duplicates = find_duplicate_ids(orders)
+    if len(duplicates) == 0:
+        print("  None")
     else:
-        print("No overdue work orders.")
-
-    print("\nDUPLICATE IDs")
-    duplicate_ids = get_duplicate_ids(work_orders)
-
-    if duplicate_ids:
-        print(duplicate_ids)
-    else:
-        print("No duplicate IDs found.")
-
-    print("=========================================")
+        print("  " + ", ".join(str(order_id) for order_id in duplicates))
+    print("===============================")

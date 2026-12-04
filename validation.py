@@ -1,47 +1,57 @@
+"""validation.py - checks user input.
+
+Every function returns the clean value if the input is fine.
+If the input is bad, it raises ValueError with a helpful message.
+"""
+
 from datetime import datetime
 
-
-# Check whether the work order ID is valid
-def validate_order_id(order_id):
-
-    if not isinstance(order_id, int) or isinstance(order_id, bool) or order_id <= 0:
-        raise ValueError("Work order ID must be a positive integer")
+VALID_STATUSES = ["open", "in_progress", "closed"]
+VALID_PRIORITIES = ["low", "medium", "high"]
 
 
-# Check whether the title is valid
-def validate_title(title):
-
-    if not isinstance(title, str) or not title.strip():
-        raise ValueError("Title cannot be empty")
-
-
-# Check whether the status is valid
-def validate_status(status):
-
-    allowed_statuses = ["open", "in_progress", "closed"]
-
-    if status not in allowed_statuses:
-        raise ValueError("Invalid status")
-
-
-# Check whether the priority is valid
-def validate_priority(priority):
-
-    allowed_priorities = ["low", "medium", "high"]
-
-    if priority not in allowed_priorities:
-        raise ValueError("Invalid priority")
-
-
-# Check whether the due date is valid
-def validate_due_date(due_date):
-
-    # Due date is optional
-    if due_date is None or due_date == "":
-        return
-
+def validate_id(text):
+    """ID must be a positive whole number. Returns it as an int."""
     try:
-        datetime.strptime(due_date, "%Y-%m-%d")
-
+        order_id = int(str(text).strip())
     except ValueError:
-        raise ValueError("Due date must be in YYYY-MM-DD format")
+        raise ValueError("ID must be a whole number, for example 101.")
+    if order_id <= 0:
+        raise ValueError("ID must be greater than 0.")
+    return order_id
+
+
+def validate_title(text):
+    """Title must not be empty."""
+    title = text.strip()
+    if title == "":
+        raise ValueError("Title cannot be empty.")
+    return title
+
+
+def validate_status(text):
+    """Status must be open, in_progress or closed."""
+    status = text.strip().lower()
+    if status not in VALID_STATUSES:
+        raise ValueError("Status must be one of: " + ", ".join(VALID_STATUSES))
+    return status
+
+
+def validate_priority(text):
+    """Priority must be low, medium or high."""
+    priority = text.strip().lower()
+    if priority not in VALID_PRIORITIES:
+        raise ValueError("Priority must be one of: " + ", ".join(VALID_PRIORITIES))
+    return priority
+
+
+def validate_due_date(text):
+    """Due date is optional. If given, it must look like YYYY-MM-DD."""
+    text = text.strip()
+    if text == "":
+        return ""
+    try:
+        parsed_date = datetime.strptime(text, "%Y-%m-%d")
+    except ValueError:
+        raise ValueError("Due date must be in YYYY-MM-DD format, for example 2026-12-10.")
+    return parsed_date.date().isoformat()

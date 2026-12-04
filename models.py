@@ -1,29 +1,17 @@
-from validation import (
-    validate_due_date,
-    validate_order_id,
-    validate_priority,
-    validate_status,
-    validate_title,
-)
+"""models.py - creates a work order.
+
+A work order is just a normal Python dictionary.
+"""
 
 
-# Create a new work order
-def create_work_order(order_id, title, status="open", priority="medium", due_date=None):
-
-    # Validate all work order details
-    validate_order_id(order_id)
-    validate_title(title)
-    validate_status(status)
-    validate_priority(priority)
-    validate_due_date(due_date)
-
-    # Store work order details in a dictionary
-    work_order = {
+def create_work_order(order_id, title, description="", status="open",
+                      priority="medium", due_date=""):
+    """Return a new work order dictionary."""
+    return {
         "id": order_id,
-        "title": title.strip(),
+        "title": title,
+        "description": description,
         "status": status,
         "priority": priority,
-        "due_date": due_date,
+        "due_date": due_date,  # "" means no due date
     }
-
-    return work_order

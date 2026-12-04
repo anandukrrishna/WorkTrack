@@ -1,97 +1,106 @@
+"""operations.py - add, find, update, close and filter work orders.
+
+All functions work on a list of work-order dictionaries.
+Bad input raises ValueError (main.py catches it and shows the message).
+"""
+
 from models import create_work_order
-from validation import validate_priority, validate_status
+from validation import (
+    validate_id,
+    validate_title,
+    validate_status,
+    validate_priority,
+    validate_due_date,
+)
 
 
-# Add a new work order
-def add_work_order(
-    work_orders, order_id, title, status="open", priority="medium", due_date=None
-):
-
-    if find_work_order(work_orders, order_id) is not None:
-        raise ValueError("Work order ID already exists")
-
-    new_order = create_work_order(order_id, title, status, priority, due_date)
-
-    work_orders.append(new_order)
-
-    return work_orders
-
-
-# List all work orders
-def list_work_orders(work_orders):
-    return work_orders
-
-
-# Find a work order by ID
-def find_work_order(work_orders, order_id):
-
-    for order in work_orders:
+def find_work_order(orders, order_id):
+    """Return the work order with this ID (an int), or None if not found."""
+    for order in orders:
         if order["id"] == order_id:
             return order
-
     return None
 
 
-# Update an existing work order
-def update_work_order(
-    work_orders, order_id, title=None, status=None, priority=None, due_date=None
-):
-
-    order = find_work_order(work_orders, order_id)
-
+def get_work_order(orders, order_id_text):
+    """Validate the ID, then find the order. Raises ValueError if missing."""
+    order_id = validate_id(order_id_text)
+    order = find_work_order(orders, order_id)
     if order is None:
-        raise ValueError("Work order not found")
-
-    if title is None:
-        title = order["title"]
-
-    if status is None:
-        status = order["status"]
-
-    if priority is None:
-        priority = order["priority"]
-
-    if due_date is None:
-        due_date = order.get("due_date")
-
-    updated_order = create_work_order(order_id, title, status, priority, due_date)
-
-    order.update(updated_order)
-
+        raise ValueError(f"Work order {order_id} was not found.")
     return order
 
 
-# Close a work order
-def close_work_order(work_orders, order_id):
+def add_work_order(orders, order_id_text, title, description="",
+                   status="", priority="", due_date=""):
+    """Validate everything, then add a new work order to the list."""
+    order_id = validate_id(order_id_text)
+    if find_work_order(orders, order_id) is not None:
+        raise ValueError(f"A work order with ID {order_id} already exists.")
 
-    order = find_work_order(work_orders, order_id)
+    title = validate_title(title)
 
-    if order is None:
-        raise ValueError("Work order not found")
+    # Blank status/priority means "use the default".
+    if status.strip() == "":
+        status = "open"
+    if priority.strip() == "":
+        priority = "medium"
 
+    status = validate_status(status)
+    priority = validate_priority(priority)
+    due_date = validate_due_date(due_date)
+
+    order = create_work_order(order_id, title, description.strip(),
+                              status, priority, due_date)
+    orders.append(order)
+    return order
+
+
+def update_work_order(orders, order_id_text, title="", description="",
+                      status="", priority="", due_date=""):
+    """Update a work order. A blank field keeps the old value."""
+    order = get_work_order(orders, order_id_text)
+
+    # Collect the changes first. If any value is invalid,
+    # ValueError is raised and the order is left untouched.
+    changes = {}
+    if title.strip() != "":
+        changes["title"] = validate_title(title)
+    if description.strip() != "":
+        changes["description"] = description.strip()
+    if status.strip() != "":
+        changes["status"] = validate_status(status)
+    if priority.strip() != "":
+        changes["priority"] = validate_priority(priority)
+    if due_date.strip() != "":
+        changes["due_date"] = validate_due_date(due_date)
+
+    order.update(changes)
+    return order
+
+
+def close_work_order(orders, order_id_text):
+    """Set the status of a work order to closed."""
+    order = get_work_order(orders, order_id_text)
     order["status"] = "closed"
-
     return order
 
 
-# Filter work orders
-def filter_work_orders(work_orders, status=None, priority=None):
+def filter_by_status(orders, status):
+    """Return only the orders with this status."""
+    status = validate_status(status)
+    matching = []
+    for order in orders:
+        if order["status"] == status:
+            matching.append(order)
+    return matching
 
-    if status is not None:
-        validate_status(status)
 
-    if priority is not None:
-        validate_priority(priority)
-
-    filtered_orders = []
-
-    for order in work_orders:
-        if status is not None and order["status"] != status:
-            continue
-
-        if priority is not None and order["priority"] != priority:
-            continue
-
-        filtered_orders.append(order)
-
-    return filtered_orders
+def filter_by_priority(orders, priority):
+    """Return only the orders with this priority."""
+    priority = validate_priority(priority)
+    matching = []
+    for order in orders:
+        if order["priority"] == priority:
+            matching.append(order)
+    return matching

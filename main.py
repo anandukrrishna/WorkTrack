@@ -1,221 +1,160 @@
+"""main.py - the WorkTrack menu. Run it with:  python main.py"""
 
 from analytics import show_analytics
 from operations import (
     add_work_order,
     close_work_order,
-    filter_work_orders,
-    find_work_order,
-    list_work_orders,
+    filter_by_priority,
+    filter_by_status,
+    get_work_order,
     update_work_order,
 )
 from storage import load_work_orders, save_work_orders
 
-# Load previously saved work orders
-work_orders = load_work_orders()
 
-
-# Display the application menu
 def show_menu():
-    print("\n========== WORKTRACK ==========")
-    print("1. Add Work Order")
-    print("2. List Work Orders")
-    print("3. Find Work Order")
-    print("4. Update Work Order")
-    print("5. Close Work Order")
-    print("6. Filter Work Orders")
-    print("7. View Analytics")
-    print("8. Exit")
-    print("================================")
+    print("\n===== WorkTrack =====")
+    print("1. Create work order")
+    print("2. List work orders")
+    print("3. Update work order")
+    print("4. Filter work orders")
+    print("5. Close work order")
+    print("6. Analytics")
+    print("0. Exit")
 
 
-# Display work orders
-def display_orders(orders):
-
-    if not orders:
+def print_orders(orders):
+    """Print a list of work orders, or a message if the list is empty."""
+    if len(orders) == 0:
         print("No work orders found.")
         return
-
     for order in orders:
-        print("\n--------------------")
-        print("ID:", order["id"])
-        print("Title:", order["title"])
-        print("Status:", order["status"])
-        print("Priority:", order["priority"])
-        print("Due Date:", order.get("due_date") or "Not set")
+        due = order["due_date"] if order["due_date"] != "" else "not set"
+        print(f"\n[{order['id']}] {order['title']}")
+        print(f"    Status: {order['status']} | Priority: {order['priority']} | Due: {due}")
+        if order["description"] != "":
+            print(f"    Description: {order['description']}")
 
 
-# Add a new work order
-def add_order():
+def create_order_menu(orders):
+    print("\n--- Create Work Order ---")
+    order_id = input("ID (for example 101): ")
+    title = input("Title: ")
+    description = input("Description (optional): ")
+    status = input("Status - open/in_progress/closed (Enter = open): ")
+    priority = input("Priority - low/medium/high (Enter = medium): ")
+    due_date = input("Due date YYYY-MM-DD (optional): ")
 
     try:
-        order_id = int(input("Enter work order ID: "))
-        title = input("Enter title: ")
-        priority = input("Enter priority (low/medium/high): ")
-        due_date = input("Enter due date (YYYY-MM-DD) or press Enter to skip: ")
-
-        if due_date == "":
-            due_date = None
-
-        add_work_order(
-            work_orders,
-            order_id,
-            title,
-            priority=priority,
-            due_date=due_date
-        )
-
-        save_work_orders(work_orders)
-
-        print("Work order added successfully!")
-
+        order = add_work_order(orders, order_id, title, description,
+                               status, priority, due_date)
     except ValueError as error:
         print("Error:", error)
+        return
+
+    if save_work_orders(orders):
+        print(f"Success: work order {order['id']} created.")
 
 
-# List all work orders
-def list_orders():
-
-    orders = list_work_orders(work_orders)
-    display_orders(orders)
-
-
-# Find a work order
-def find_order():
-
+def update_order_menu(orders):
+    print("\n--- Update Work Order ---")
+    order_id = input("ID of the work order to update: ")
     try:
-        order_id = int(input("Enter work order ID: "))
-
-        order = find_work_order(work_orders, order_id)
-
-        if order is None:
-            print("Work order not found.")
-        else:
-            display_orders([order])
-
-    except ValueError:
-        print("Please enter a valid ID.")
-
-
-# Update a work order
-def update_order():
-
-    try:
-        order_id = int(input("Enter work order ID: "))
-
-        print("Leave a field empty to keep its current value.")
-
-        title = input("Enter new title: ")
-        status = input("Enter new status: ")
-        priority = input("Enter new priority: ")
-        due_date = input("Enter new due date (YYYY-MM-DD): ")
-
-        if title == "":
-            title = None
-
-        if status == "":
-            status = None
-
-        if priority == "":
-            priority = None
-
-        if due_date == "":
-            due_date = None
-
-        update_work_order(
-            work_orders,
-            order_id,
-            title,
-            status,
-            priority,
-            due_date
-        )
-
-        save_work_orders(work_orders)
-
-        print("Work order updated successfully!")
-
+        order = get_work_order(orders, order_id)
     except ValueError as error:
         print("Error:", error)
+        return
 
-
-# Close a work order
-def close_order():
-
-    try:
-        order_id = int(input("Enter work order ID: "))
-
-        close_work_order(work_orders, order_id)
-
-        save_work_orders(work_orders)
-
-        print("Work order closed successfully!")
-
-    except ValueError as error:
-        print("Error:", error)
-
-
-# Filter work orders
-def filter_orders():
-
-    status = input("Enter status (or press Enter to skip): ")
-    priority = input("Enter priority (or press Enter to skip): ")
-
-    if status == "":
-        status = None
-
-    if priority == "":
-        priority = None
+    print("Current details:")
+    print_orders([order])
+    print("\nPress Enter to keep the current value.")
+    title = input("New title: ")
+    description = input("New description: ")
+    status = input("New status (open/in_progress/closed): ")
+    priority = input("New priority (low/medium/high): ")
+    due_date = input("New due date (YYYY-MM-DD): ")
 
     try:
-        orders = filter_work_orders(work_orders, status, priority)
-        display_orders(orders)
-
+        update_work_order(orders, order_id, title, description,
+                          status, priority, due_date)
     except ValueError as error:
         print("Error:", error)
+        return
+
+    if save_work_orders(orders):
+        print(f"Success: work order {order['id']} updated.")
 
 
-# Display work order analytics
-def view_analytics():
-    show_analytics(work_orders)
+def filter_menu(orders):
+    print("\n--- Filter Work Orders ---")
+    print("1. By status")
+    print("2. By priority")
+    choice = input("Choose 1 or 2: ").strip()
 
-
-# Main application
-def main():
-
-    while True:
-        show_menu()
-
-        choice = input("Enter your choice: ")
-
+    try:
         if choice == "1":
-            add_order()
-
+            value = input("Status (open/in_progress/closed): ")
+            matching = filter_by_status(orders, value)
         elif choice == "2":
-            list_orders()
-
-        elif choice == "3":
-            find_order()
-
-        elif choice == "4":
-            update_order()
-
-        elif choice == "5":
-            close_order()
-
-        elif choice == "6":
-            filter_orders()
-
-        elif choice == "7":
-            view_analytics()
-
-        elif choice == "8":
-            print("Thank you for using WorkTrack!")
-            break
-
+            value = input("Priority (low/medium/high): ")
+            matching = filter_by_priority(orders, value)
         else:
-            print("Invalid choice. Please select 1 to 8.")
+            print("Error: please choose 1 or 2.")
+            return
+    except ValueError as error:
+        print("Error:", error)
+        return
+
+    print_orders(matching)
 
 
-# Start the application
+def close_order_menu(orders):
+    print("\n--- Close Work Order ---")
+    order_id = input("ID of the work order to close: ")
+    try:
+        order = close_work_order(orders, order_id)
+    except ValueError as error:
+        print("Error:", error)
+        return
+
+    if save_work_orders(orders):
+        print(f"Success: work order {order['id']} is now closed.")
+
+
+def main():
+    try:
+        orders = load_work_orders()
+    except (ValueError, OSError) as error:
+        print("Error: could not load work orders.", error)
+        print("Please fix or delete data/work_orders.json and try again.")
+        return
+
+    print("Welcome to WorkTrack!")
+    try:
+        while True:
+            show_menu()
+            choice = input("Choose an option: ").strip()
+
+            if choice == "1":
+                create_order_menu(orders)
+            elif choice == "2":
+                print_orders(orders)
+            elif choice == "3":
+                update_order_menu(orders)
+            elif choice == "4":
+                filter_menu(orders)
+            elif choice == "5":
+                close_order_menu(orders)
+            elif choice == "6":
+                show_analytics(orders)
+            elif choice == "0":
+                print("Goodbye!")
+                break
+            else:
+                print("Invalid choice. Please enter a number from the menu.")
+    except (KeyboardInterrupt, EOFError):
+        print("\nGoodbye!")
+
+
 if __name__ == "__main__":
     main()

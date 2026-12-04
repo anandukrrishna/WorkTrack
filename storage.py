@@ -1,36 +1,44 @@
+"""storage.py - saves and loads work orders using a JSON file."""
 
 import json
-import os
+from pathlib import Path
 
-# File location where work orders will be stored
-FILE_PATH = "data/work_orders.json"
-
-
-# Save work orders into the JSON file
-def save_work_orders(work_orders):
-
-    # Create the data folder if it does not exist
-    os.makedirs("data", exist_ok=True)
-
-    # Open the file in write mode
-    with open(FILE_PATH, "w") as file:
-
-        # Convert Python data into JSON and save it
-        json.dump(work_orders, file, indent=4)
+# data/work_orders.json, next to this file
+DATA_FILE = Path(__file__).parent / "data" / "work_orders.json"
 
 
-# Load work orders from the JSON file
-def load_work_orders():
+def load_work_orders(file_path=DATA_FILE):
+    """Read work orders from the JSON file.
+
+    - File missing -> empty list.
+    - File unreadable or not valid JSON -> ValueError / OSError.
+    """
+    file_path = Path(file_path)
+    if not file_path.exists():
+        return []
+
+    text = file_path.read_text(encoding="utf-8")
+    if text.strip() == "":
+        return []
 
     try:
-        # Open the file in read mode
-        with open(FILE_PATH, "r") as file:
+        orders = json.loads(text)
+    except json.JSONDecodeError:
+        raise ValueError(f"{file_path} is not valid JSON.")
 
-            # Read JSON data and convert it into Python data
-            work_orders = json.load(file)
+    if not isinstance(orders, list):
+        raise TypeError(f"{file_path} must contain a list of work orders.")
+    return orders
 
-            return work_orders
 
-    except FileNotFoundError:
-        # If the file does not exist, return an empty list
-        return []
+def save_work_orders(orders, file_path=DATA_FILE):
+    """Write work orders to the JSON file. Returns True if it worked."""
+    file_path = Path(file_path)
+    try:
+        file_path.parent.mkdir(parents=True, exist_ok=True)  # create data folder
+        text = json.dumps(orders, indent=2)
+        file_path.write_text(text, encoding="utf-8")
+        return True
+    except OSError as error:
+        print(f"Error: could not save work orders ({error}).")
+        return False
