@@ -1,6 +1,5 @@
 
 from analytics import show_analytics
-
 from operations import (
     add_work_order,
     close_work_order,
@@ -9,9 +8,7 @@ from operations import (
     list_work_orders,
     update_work_order,
 )
-
 from storage import load_work_orders, save_work_orders
-
 
 # Load previously saved work orders
 work_orders = load_work_orders()
