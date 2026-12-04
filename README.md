@@ -37,7 +37,6 @@ WorkTrack/
 ├── analytics.py     counts, overdue orders, duplicate IDs
 ├── data/
 │   └── work_orders.json
-├── problems/        10 practice problems + README
 ├── tests/           pytest tests
 ├── pytest.ini       tells pytest where the tests are
 ├── requirements.txt
