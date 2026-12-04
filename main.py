@@ -1,3 +1,6 @@
+
+from analytics import show_analytics
+
 from operations import (
     add_work_order,
     close_work_order,
@@ -6,7 +9,9 @@ from operations import (
     list_work_orders,
     update_work_order,
 )
+
 from storage import load_work_orders, save_work_orders
+
 
 # Load previously saved work orders
 work_orders = load_work_orders()
@@ -21,7 +26,8 @@ def show_menu():
     print("4. Update Work Order")
     print("5. Close Work Order")
     print("6. Filter Work Orders")
-    print("7. Exit")
+    print("7. View Analytics")
+    print("8. Exit")
     print("================================")
 
 
@@ -152,6 +158,11 @@ def filter_orders():
         print("Error:", error)
 
 
+# Display work order analytics
+def view_analytics():
+    show_analytics(work_orders)
+
+
 # Main application
 def main():
 
@@ -179,11 +190,14 @@ def main():
             filter_orders()
 
         elif choice == "7":
+            view_analytics()
+
+        elif choice == "8":
             print("Thank you for using WorkTrack!")
             break
 
         else:
-            print("Invalid choice. Please select 1 to 7.")
+            print("Invalid choice. Please select 1 to 8.")
 
 
 # Start the application
